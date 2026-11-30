@@ -3242,11 +3242,21 @@ switch ($mode) {
                     $cancelText .= ' because ' . $reasonText;
                 }
                 queueFleetBookingDatText($iFleet_BookingID, $user_id, $cancelText);
+
+                $cancelResponse = [
+                    "message" => "Request marked as canceled",
+                    "iFleet_BookingID" => $iFleet_BookingID
+                ];
+                require_once __DIR__ . '/ft_app_booking.php';
+                $appSync = pushFleetBookingToApp($iFleet_BookingID);
+                if (empty($appSync['ok']) && ($appSync['message'] ?? '') !== 'Not an app request') {
+                    $cancelResponse['appSync'] = $appSync['message'] ?? 'App update failed';
+                } elseif (($appSync['message'] ?? '') === 'App request updated') {
+                    $cancelResponse['appSync'] = 'updated';
+                }
+
                 echo json_encode([
-                    "data" => [
-                        "message" => "Request marked as canceled",
-                        "iFleet_BookingID" => $iFleet_BookingID
-                    ],
+                    "data" => $cancelResponse,
                     "statusCode" => 200
                 ]);
             } else {

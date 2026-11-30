@@ -139,13 +139,20 @@ switch ($mode) {
         $result = sql_query($query, 'TRIP.COMPLETE');
 
         if (sql_affected_rows() > 0) {
+            require_once __DIR__ . '/ft_app_booking.php';
+            $appSync = pushFleetBookingToApp($booking_id);
+            $completeData = [
+                "message" => "Trip completed successfully."
+            ];
+            if (empty($appSync['ok']) && ($appSync['message'] ?? '') !== 'Not an app request') {
+                $completeData['appSync'] = $appSync['message'] ?? 'App update failed';
+            } elseif (($appSync['message'] ?? '') === 'App request updated') {
+                $completeData['appSync'] = 'updated';
+            }
             http_response_code(200);
             echo json_encode([
                 "statusCode" => 200,
-                "data" => [
-                     "message" => "Trip completed successfully."
-                ],
-               
+                "data" => $completeData,
             ]);
         } else {
             http_response_code(400);
@@ -239,6 +246,8 @@ switch ($mode) {
             sql_query($query, 'TRIP.COMPLETE');
 
             if (sql_affected_rows() > 0) {
+                require_once __DIR__ . '/ft_app_booking.php';
+                pushFleetBookingToApp($booking_id);
                 $success[] = $booking_id;
             } else {
                 $failed[] = [
