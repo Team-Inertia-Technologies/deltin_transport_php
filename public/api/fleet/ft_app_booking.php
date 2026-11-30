@@ -124,6 +124,17 @@ function pushFleetBookingToApp($iFleet_BookingID)
         }
     }
 
+    $tripStatus = strtoupper(trim((string)($row['cType'] ?? 'N')));
+    $bookingStatus = strtoupper(trim((string)($row['cStatus'] ?? 'A')));
+    // Map fleet booking/trip state to app cab booking status:
+    // fleet cStatus C = cancelled -> app X; fleet cType C = trip completed -> app C
+    $appBookingStatus = '';
+    if ($bookingStatus === 'C') {
+        $appBookingStatus = 'X';
+    } elseif ($tripStatus === 'C') {
+        $appBookingStatus = 'C';
+    }
+
     $payload = array(
         'mode' => 'UPDATE_FROM_VIP',
         'appReqID' => $appReqID,
@@ -148,6 +159,9 @@ function pushFleetBookingToApp($iFleet_BookingID)
         'vVehicleNum' => $vehicleNo,
         'vDriverName' => $driverName,
         'vDriverNum' => $driverMobile,
+        'tripStatus' => $tripStatus,
+        'bookingStatus' => $bookingStatus,
+        'cBookingStatus' => $appBookingStatus,
     );
     $raw = callAPI('POST', DELTIN_APP_URL . 'api/rm/cab_request.php', json_encode($payload), array('Content-Type: application/json'));
     $decoded = json_decode((string)$raw, true);
