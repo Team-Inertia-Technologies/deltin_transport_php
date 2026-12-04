@@ -1,4 +1,109 @@
 <?php
+function pushFleetBookingToApp($iFleet_BookingID)
+{
+    $iFleet_BookingID = intval($iFleet_BookingID);
+    if ($iFleet_BookingID < 1) {
+        return array('ok' => false, 'message' => 'Booking id missing');
+    }
+    if (!defined('DELTIN_APP_URL') || DELTIN_APP_URL === '') {
+        return array('ok' => false, 'message' => 'App URL is not configured');
+    }
+
+    $res = sql_query("SELECT * FROM fleet_booking WHERE iFleet_BookingID = $iFleet_BookingID AND cStatus <> 'X' LIMIT 1");
+    if (!$res || sql_num_rows($res) < 1) {
+        return array('ok' => false, 'message' => 'Booking not found');
+    }
+    $row = sql_fetch_assoc($res);
+    $appReqID = intval($row['iAppReqID'] ?? 0);
+    if ($appReqID < 1) {
+        return array('ok' => true, 'message' => 'Not an app request');
+    }
+
+    $pickup = trim((string)($row['vPickUpTime'] ?? ''));
+    $pickupDate = '';
+    $pickupTime = '';
+    $pickupTs = $pickup !== '' ? strtotime($pickup) : false;
+    if ($pickupTs) {
+        $pickupDate = date('Y-m-d', $pickupTs);
+        $pickupTime = date('H:i:s', $pickupTs);
+    }
+
+    $vehicleId = intval($row['iVehicleID'] ?? 0);
+    $driverId = intval($row['iDriverID'] ?? 0);
+    $vehicleNo = '';
+    $driverName = '';
+    $driverMobile = '';
+    if ($vehicleId > 0) {
+        $vehicleRes = sql_query("SELECT vRnum FROM vehicle WHERE iVehicleID = $vehicleId LIMIT 1");
+        if ($vehicleRes && sql_num_rows($vehicleRes) > 0) {
+            $vehicleRow = sql_fetch_assoc($vehicleRes);
+            $vehicleNo = (string)($vehicleRow['vRnum'] ?? '');
+        }
+    }
+    if ($driverId > 0) {
+        $driverRes = sql_query("SELECT vName, vMobileNum FROM driver WHERE iDriverID = $driverId LIMIT 1");
+        if ($driverRes && sql_num_rows($driverRes) > 0) {
+            $driverRow = sql_fetch_assoc($driverRes);
+            $driverName = (string)($driverRow['vName'] ?? '');
+            $driverMobile = (string)($driverRow['vMobileNum'] ?? '');
+        }
+    }
+
+    $tripStatus = strtoupper(trim((string)($row['cType'] ?? 'N')));
+    $bookingStatus = strtoupper(trim((string)($row['cStatus'] ?? 'A')));
+    // Map fleet booking/trip state to app cab booking status:
+    // fleet cStatus C = cancelled -> app X; fleet cType C = trip completed -> app C
+    $appBookingStatus = '';
+    if ($bookingStatus === 'C') {
+        $appBookingStatus = 'X';
+    } elseif ($tripStatus === 'C') {
+        $appBookingStatus = 'C';
+    }
+
+    $payload = array(
+        'mode' => 'UPDATE_FROM_VIP',
+        'appReqID' => $appReqID,
+        'bookingId' => intval($row['iFleet_BookingID']),
+        'bookingCode' => (string)($row['vBookingCode'] ?? ''),
+        'from' => (string)($row['vPickUpLocation'] ?? ''),
+        'to' => (string)($row['vDropLocation'] ?? ''),
+        'latlong_from' => (string)($row['vLatLong_From'] ?? ''),
+        'latlong_to' => (string)($row['vLatLong_To'] ?? ''),
+        'dPickUpDate' => $pickupDate,
+        'tPickUpTime' => $pickupTime,
+        'pickUpDateTime' => $pickup,
+        'pax' => intval($row['iPax'] ?? 0),
+        'bookingCat' => intval($row['iFleet_BKCatID'] ?? 0),
+        'travelPurpose' => intval($row['iFleet_TrvPurID'] ?? 0),
+        'travelType' => intval($row['iFleet_TrvTypeID'] ?? 0),
+        'vehiCat' => intval($row['iVehicleCatID'] ?? 0),
+        'disposal' => (string)($row['cDisposal'] ?? 'N'),
+        'returnTime' => (string)($row['tReturnTime'] ?? ''),
+        'landMark' => (string)($row['vLandmark'] ?? ''),
+        'intruc' => (string)($row['vInstructions'] ?? ''),
+        'vVehicleNum' => $vehicleNo,
+        'vDriverName' => $driverName,
+        'vDriverNum' => $driverMobile,
+        'tripStatus' => $tripStatus,
+        'bookingStatus' => $bookingStatus,
+        'cBookingStatus' => $appBookingStatus,
+    );
+    $raw = callAPI('POST', DELTIN_APP_URL . 'api/rm/cab_request.php', json_encode($payload), array('Content-Type: application/json'));
+    $decoded = json_decode((string)$raw, true);
+    if (!is_array($decoded) || intval($decoded['statusCode'] ?? 0) !== 200) {
+        $message = 'App did not accept the update.';
+        if (is_array($decoded) && !empty($decoded['message'])) {
+            $message = (string)$decoded['message'];
+        }
+        return array('ok' => false, 'message' => $message);
+    }
+    return array('ok' => true, 'message' => 'App request updated');
+}
+
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') !== basename(__FILE__)) {
+    return;
+}
+
 include "../../includes/common_api.php";
 include "../api_common.php";
 header('Content-Type: application/json');

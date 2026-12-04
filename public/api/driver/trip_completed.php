@@ -122,11 +122,18 @@ sql_query("INSERT INTO fleet_booking_log (iLogID, iFleet_BookingID, cRefType, vR
 $result = sql_query($query, 'TRIP.COMPLETE');
 if (sql_affected_rows() > 0 || $alreadyComplete) {
     $rate = fleetApplyPreparedRate($prepared, $driverID);
+    require_once __DIR__ . '/../fleet/ft_app_booking.php';
+    $appSync = pushFleetBookingToApp($booking_id);
     $payload = [
         "statusCode" => 200,
         "message" => "Trip completed successfully.",
         "rate" => $rate
     ];
+    if (empty($appSync['ok']) && ($appSync['message'] ?? '') !== 'Not an app request') {
+        $payload['appSync'] = $appSync['message'] ?? 'App update failed';
+    } elseif (($appSync['message'] ?? '') === 'App request updated') {
+        $payload['appSync'] = 'updated';
+    }
     http_response_code(200);
     header('Content-Type: application/json');
     echo json_encode($payload);

@@ -165,10 +165,17 @@ switch ($mode) {
 
         if (sql_affected_rows() > 0 || $alreadyComplete) {
             $rate = fleetApplyPreparedRate($prepared, $user_id);
+            require_once __DIR__ . '/ft_app_booking.php';
+            $appSync = pushFleetBookingToApp($booking_id);
             $data = [
                 "message" => "Trip completed successfully.",
                 "rate" => $rate
             ];
+            if (empty($appSync['ok']) && ($appSync['message'] ?? '') !== 'Not an app request') {
+                $data['appSync'] = $appSync['message'] ?? 'App update failed';
+            } elseif (($appSync['message'] ?? '') === 'App request updated') {
+                $data['appSync'] = 'updated';
+            }
             http_response_code(200);
             echo json_encode([
                 "statusCode" => 200,
@@ -288,6 +295,8 @@ switch ($mode) {
 
             $alreadyComplete = strtoupper(trim((string)($booking['cType'] ?? ''))) === 'C';
             if (sql_affected_rows() > 0 || $alreadyComplete) {
+                require_once __DIR__ . '/ft_app_booking.php';
+                pushFleetBookingToApp($booking_id);
                 $success[] = $booking_id;
                 $rates[$booking_id] = fleetApplyPreparedRate($prepared, $user_id);
             } else {
