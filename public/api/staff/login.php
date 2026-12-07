@@ -79,7 +79,6 @@ if ($mode == 'LOGIN') {
         }
 
         // Status is 'A' - proceed with OTP
-        $OtpID = NextID('iOTPID', 'otp');
         $dtTo = date('Y-m-d H:i:s', strtotime('+5 minutes'));
         $otp = GenerateRandomCode('4', 'vOTP', 'otp');
         // $otp = "1234";
@@ -105,7 +104,7 @@ if ($mode == 'LOGIN') {
         }
 
         $code = '+91';
-        sql_query("INSERT INTO otp(iOTPID,dtAdded,vCode,cAdded_RefType,iAdded_UserID,cType,iUserID,vOTP,vPhone,dtFrom,dtTo,cUsed) VALUES ('" . db_input($OtpID) . "','" . db_input($TIME) . "','" . db_input($code) . "','S','0','A','0','" . db_input($otp) . "','" . db_input($mob) . "','" . db_input($TIME) . "','" . db_input($dtTo) . "','N')", "Insert OTP for staff login");
+        sql_query("INSERT INTO otp(dtAdded,vCode,cAdded_RefType,iAdded_UserID,cType,iUserID,vOTP,vPhone,dtFrom,dtTo,cUsed) VALUES ('" . db_input($TIME) . "','" . db_input($code) . "','S','0','A','0','" . db_input($otp) . "','" . db_input($mob) . "','" . db_input($TIME) . "','" . db_input($dtTo) . "','N')", "Insert OTP for staff login");
 
         // Send SMS (commented out for now)
         $message = urlencode('Your OTP for staff login is: ' . $otp);
@@ -328,7 +327,6 @@ if ($mode == 'LOGIN') {
 
     if (sql_num_rows($staff_res) > 0) {
         // Generate new OTP
-        $OtpID = NextID('iOTPID', 'otp');
         $dtTo = date('Y-m-d H:i:s', strtotime('+5 minutes'));
         $otp = GenerateRandomCode('4', 'vOTP', 'otp');
         // $otp = "1234";
@@ -358,7 +356,7 @@ if ($mode == 'LOGIN') {
 
         // Insert new OTP for staff
         $code = '+91';
-        sql_query("INSERT INTO otp(iOTPID,dtAdded,vCode,cAdded_RefType,iAdded_UserID,cType,iUserID,vOTP,vPhone,dtFrom,dtTo,cUsed) VALUES ('" . db_input($OtpID) . "','" . db_input($TIME) . "','" . db_input($code) . "','S','0','A','0','" . db_input($otp) . "','" . db_input($mobile) . "','" . db_input($TIME) . "','" . db_input($dtTo) . "','N')", "Resend OTP for staff");
+        sql_query("INSERT INTO otp(dtAdded,vCode,cAdded_RefType,iAdded_UserID,cType,iUserID,vOTP,vPhone,dtFrom,dtTo,cUsed) VALUES ('" . db_input($TIME) . "','" . db_input($code) . "','S','0','A','0','" . db_input($otp) . "','" . db_input($mobile) . "','" . db_input($TIME) . "','" . db_input($dtTo) . "','N')", "Resend OTP for staff");
 
         // Send SMS (commented out for now)
         $message = urlencode('Your OTP for staff login is: ' . $otp);
