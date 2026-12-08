@@ -1693,7 +1693,7 @@ switch ($mode) {
             'bookingId' => intval($booking['iFleet_BookingID']),
             'bookingCode' => (!empty($booking['vBookingCode'])) ? db_output2($booking['vBookingCode']) : 'N/A',
             'passengerName' => db_output2($passengerName),
-            'mobile' => $passengerMobile,
+            'mobile' => maskMobileNumber($passengerMobile),
             'guestStaffType' => $guestStaffType,
             'bookingCategory' => db_output2($booking['bookingCategoryName']) ?? 'N/A',
             'propertyValue' => db_output2($booking['propertyName']) ?? 'N/A',
